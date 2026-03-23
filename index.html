@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CleanSync Admin Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 40px; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { color: #333; }
+        .form-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #218838; }
+        ul { list-style: none; padding: 0; }
+        li { background: #f8f9fa; margin-bottom: 10px; padding: 15px; border-left: 5px solid #007bff; border-radius: 4px; display: flex; justify-content: space-between;}
+        .price { font-weight: bold; color: #28a745; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🧹 CleanSync Admin Dashboard</h2>
+    
+    <form id="addServiceForm" class="form-group">
+        <input type="text" id="serviceName" placeholder="Service Name (e.g., Deep Clean)" required>
+        <input type="number" id="servicePrice" placeholder="Price ($)" required>
+        <button type="submit">Add Service</button>
+    </form>
+
+    <h3>Live Services</h3>
+    <ul id="serviceList">
+        <li>Loading database...</li>
+    </ul>
+</div>
+
+<script>
+    // YOUR LIVE CLOUD API URL
+    const API_URL = 'https://dilshan415-cleansync-api.hf.space/api/services';
+
+    // 1. Fetch data from the database (GET)
+    async function loadServices() {
+        try {
+            const response = await fetch(API_URL);
+            const json = await response.json();
+            
+            const list = document.getElementById('serviceList');
+            list.innerHTML = ''; // Clear loading text
+
+            if(json.data.length === 0) {
+                list.innerHTML = '<li>No services found in database.</li>';
+                return;
+            }
+
+            // Loop through the database array and create HTML elements
+            json.data.forEach(service => {
+                const li = document.createElement('li');
+                li.innerHTML = `<span>${service.name}</span> <span class="price">$${service.price}</span>`;
+                list.appendChild(li);
+            });
+        } catch (error) {
+            console.error("Error fetching data:", error);
+            document.getElementById('serviceList').innerHTML = '<li style="color:red;">Failed to connect to API. Is the server awake?</li>';
+        }
+    }
+
+    // 2. Add new data to the database (POST)
+    document.getElementById('addServiceForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); // Stop the page from refreshing
+        
+        const name = document.getElementById('serviceName').value;
+        const price = document.getElementById('servicePrice').value;
+
+        // Send the JSON payload to the API
+        await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, price })
+        });
+
+        // Clear the form and reload the list from the database
+        document.getElementById('serviceName').value = '';
+        document.getElementById('servicePrice').value = '';
+        loadServices(); 
+    });
+
+    // Load services immediately when the page opens
+    loadServices();
+</script>
+
+</body>
+</html>
